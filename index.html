@@ -86,7 +86,7 @@ const parked=t=>['Pending','Blocked','Waived'].includes(t[4]),live=t=>visible(t)
 
 
 
-function suggested(){return []}
+function suggested(n){return (meta(findTask(n)).related||[]).map(a=>a.id).filter(i=>visible(findTask(i)))}
 function linked(n){return [...new Set([...(meta(findTask(n)).links||[]),...D.filter(t=>meta(t).links?.includes(n)).map(t=>t[0])])].filter(id=>visible(findTask(id)))}
 function shelf(done){
  let root=done?'archive':'waiting',id=done?'done':'hold',list=D.filter(visible).filter(t=>done?t[4]=='Completed':parked(t)),opts=done?[...new Set(list.map(yearOf))].sort().reverse():['Blocked','Pending','Waived']
@@ -149,7 +149,8 @@ async function fullBackup(){
 function events(){
 E=[];groups[0]=['本周任务',D.map(t=>t[0])]
 for(let t of D){
-if(valid(t[7]))E.push([t[0],offset(t[7]),'cp','检查'])
+for(let m of meta(t).milestones||[])if(valid(m.date))E.push([t[0],offset(m.date),m.type==='eta'?'eta':'gate',esc(m.label)])
+if(valid(t[7])&&meta(t).checkDateToVerify!==t[7])E.push([t[0],offset(t[7]),'cp','检查'])
 if(t[8])E.push([t[0],offset(t[8]),'due','交付'])
 }
 
@@ -171,7 +172,7 @@ function glance(i){resetAll();page(1);if(i>=0)choose(i)}
 let focusDay=null
 function pickDay(n){focusDay=n;brief()}
 function brief(){
-const today=V.filter(e=>e[1]==0),days=Array.from({length:7},(_,i)=>V.filter(e=>e[1]===i)),counts=days.map(a=>a.length),peak=Math.max(...counts),busy=counts.indexOf(peak),all=D.filter(live),recent=D.filter(t=>live(t)&&latest(t)).sort((a,b)=>latest(b).at.localeCompare(latest(a).at)).slice(0,4)
+const today=V.filter(e=>e[1]==0),days=Array.from({length:7},(_,i)=>V.filter(e=>e[1]===i)),counts=days.map(a=>a.length),peak=Math.max(...counts),busy=counts.indexOf(peak),all=D.filter(live),recent=D.filter(t=>live(t)&&latest(t)&&!latest(t).imported).sort((a,b)=>latest(b).at.localeCompare(latest(a).at)).slice(0,4)
 if(focusDay===null)focusDay=busy;let lead=days.flat().find(e=>e[2]=='due'&&e[1]<=1)||today[0]||days.flat()[0],n=lead?.[0],hot=n?latest(findTask(n))?.note||ask[n]||'核实当前进展、下一步和需要协调的资源。':'可以新增事项，安排下一次检查。'
 let palette=['#275cf5','#72b9fc','#f48c59','#bac9df'],pos=0,parts=[],legend=Object.keys(states).slice(0,4).map((s,i)=>{if(i==1||i==2)return "";let num=all.filter(t=>t[4]==s).length,start=pos;pos+=num*360/(all.length||1);if(num)parts.push(palette[i]+' '+start+'deg '+pos+'deg');return '<button onclick="glance('+i+')"><span class="sq" style="background:'+palette[i]+'"></span>'+states[s]+'<b>'+num+'</b></button>'}).join('')
 const card=(id,tag,sub)=>'<button class="entry" onclick="detail('+id+')"><em>'+esc(tag)+'</em><b>'+name(id)+'</b><small class="clamp">'+sub+'</small></button>',none=s=>'<div class="empty">'+s+'</div>',bars=days.map((l,i)=>'<button class="'+(focusDay==i?'picked':'')+'" title="'+fmt(i)+' · '+l.length+' 个节点" onclick="pickDay('+i+')"><b>'+l.length+'</b><div class="pillar"><span style="height:'+(l.length?l.length*100/peak:3)+'%;'+(l.length?'':'background:#d8e2f2')+'"></span></div>'+(i?'周'+week[dow(i)]:'今天')+'</button>').join('')
@@ -262,7 +263,7 @@ const field=(id,s,v='',type='text')=>'<label>'+s+'<input id="'+id+'" type="'+typ
 function detail(n){if(n&&!visible(findTask(n)))return page(5)
 editing=n;$('dlg').dataset.dirty="no";let t=findTask(n)||[0,0,'','Medium','Not Started','','',''],h=t[9]||[],rel=[]
 rel=rel.filter(i=>visible(findTask(i)));session++;inFlight=0;pics=(meta(t).pics||[]).map(id=>({id}));let custom=linked(n)
-$('dlg').innerHTML='<div class=flex><h2>'+(n?'更新事项 #'+n:'新增事项')+'</h2><button class=end onclick="dlg.close()">关闭 ×</button></div><form onsubmit="saveTask(event)">'+field('titleInput','事项名称 *',t[2])+(latest(t)?'<p class=wrap>上次 · '+esc(latest(t).note)+'</p>':ask[n]?'<p class=note>建议 · '+esc(ask[n])+'</p>':'')+'<label>补充进展、困难或需要的支持<textarea id=note rows=3 placeholder="例如：已收到初稿，明天由我确认。"></textarea></label><div class=formgrid>'+select('st','状态',states,t[4])+select('pr','优先级',priority,t[3])+field('follower','跟进人',t[5])+field('owner','执行人',t[6])+field('cp','下一检查点',valid(t[7])?t[7]:'','date')+field('due','交期',t[8]??(''),'date')+'</div>'+(!valid(t[7])?field('trigger','或事件触发条件',t[7]):'')+additions(t)+field('source','本次来源（可填邮件主题及日期）','手动录入')+'<div class="savebar flex"><button type=submit class=primary>保存并同步</button><small id=error></small>'+(n?'<button type="button" class="removeTask" onclick="trash('+n+')">移至回收站</button>':'')+'</div></form>'+(custom.length?'<h3>手动关联</h3>'+custom.map(i=>'<button class=chip onclick="follow('+i+')">#'+i+' '+name(i)+' ↗</button>').join(''):'')+(meta(t).reason?'<p>原因 · '+esc(meta(t).reason)+'</p>':'')+'<h3>来源及历史</h3>'+h.slice().reverse().map(a=>'<p class=wrap><small>'+esc(new Date(a.at).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'}))+' · '+esc(a.src)+'</small><br>'+esc(a.note)+'</p>').join('')+(t[1]?book+' · Tracker 第 '+t[1]+' 行，逐项更新时间未知。':'')
+$('dlg').innerHTML='<div class=flex><h2>'+(n?'更新事项 #'+n:'新增事项')+'</h2><button class=end onclick="dlg.close()">关闭 ×</button></div><form onsubmit="saveTask(event)">'+field('titleInput','事项名称 *',t[2])+(meta(t).checkDateToVerify===t[7]&&t[7]?'<p class=note>检查点年份待核，暂不计入日程。</p>':'')+(latest(t)?'<p class=wrap>上次 · '+esc(latest(t).note)+'</p>':ask[n]?'<p class=note>建议 · '+esc(ask[n])+'</p>':'')+'<label>补充进展、困难或需要的支持<textarea id=note rows=3 placeholder="例如：已收到初稿，明天由我确认。"></textarea></label><div class=formgrid>'+select('st','状态',states,t[4])+select('pr','优先级',priority,t[3])+field('follower','跟进人',t[5])+field('owner','执行人',t[6])+field('cp','下一检查点',valid(t[7])?t[7]:'','date')+field('due','交期',t[8]??(''),'date')+'</div>'+(!valid(t[7])?field('trigger','或事件触发条件',t[7]):'')+additions(t)+field('source','本次来源（可填邮件主题及日期）','手动录入')+'<div class="savebar flex"><button type=submit class=primary>保存并同步</button><small id=error></small>'+(n?'<button type="button" class="removeTask" onclick="trash('+n+')">移至回收站</button>':'')+'</div></form>'+(meta(t).related||[]).filter(a=>visible(findTask(a.id))).map(a=>'<button type=button class=chip onclick="follow('+Number(a.id)+')">'+esc(a.kind)+' · #'+Number(a.id)+' '+name(a.id)+' ↗</button>').join('')+(custom.length?'<h3>手动关联</h3>'+custom.map(i=>'<button class=chip onclick="follow('+i+')">#'+i+' '+name(i)+' ↗</button>').join(''):'')+(meta(t).reason?'<p>原因 · '+esc(meta(t).reason)+'</p>':'')+'<h3>来源及历史</h3>'+h.slice().reverse().map(a=>'<p class=wrap><small>'+esc((a.imported?'导入于 ':'')+new Date(a.at).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'}))+' · '+esc(a.src)+'</small><br>'+esc(a.note)+'</p>').join('')+(t[1]?book+' · Tracker 第 '+t[1]+' 行，逐项更新时间未知。':'')
 $('st').onchange=statusFields;$('dlg').onpaste=pasteImages;statusFields();showRefs();paintPics()
 if(!$('dlg').open)$('dlg').showModal();$('dlg').scrollTop=0;$(n?'note':'titleInput').focus()
 }
