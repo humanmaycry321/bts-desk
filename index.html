@@ -39,7 +39,12 @@ small,.sub,footer,.key,.entry small,.track .entry small,.top small,.eyebrow,.rec
 #weekly .key{padding:13px 18px;background:#f8fafc;color:#536881}#onDay{padding:17px 18px}#onDay h2{font-size:18px;margin:0 0 9px}#onDay .chip{margin:3px 6px 3px 0;font-size:15px;background:#f7faff;border:1px solid #dce5f1}#onDay .chip strong{color:#204caa;margin-right:8px}
 @media(max-width:1190px){#weekly .week{min-width:910px}#weekly .event{font-size:14px}.chartrow{flex-wrap:wrap}.legend{min-width:113px}}
 @media(max-width:700px){#weekly .week{grid-template-columns:215px repeat(7,90px);min-width:845px}#weekly .week .label{padding:11px}#weekly .label b{font-size:16px}#weekly .label small{font-size:14px}#weekly .bar h1{font-size:26px}#titleDate{font-size:16px}#weekly .bar{gap:6px}#weekly .bar button,#cal{font-size:14px;padding:6px}.formgrid{grid-template-columns:1fr}.stats .tag{font-size:13px}.line{font-size:14px}.line b{font-size:15px}.tile h2{font-size:19px}.lead h2{font-size:26px}}
-#rows .line.head{position:sticky;top:0;z-index:1;background:white;padding-block:5px}.line.head .sortBtn{padding:7px 0;border:0;background:none;font-size:14px;color:#536881;text-align:left;white-space:nowrap;font-weight:600}#rows .sortBtn.ordered,#rows .sortBtn:hover{color:#184fd1}.removeTask{color:#aa3f2d;font-size:14px;border:1px solid #f4d3cc;background:#fff8f6;padding:8px 12px;margin-left:auto}#notice button{padding:3px 10px;color:#1952bb}@media(max-width:700px){#rows .line.head .sortBtn:nth-child(2),#rows .line.head .sortBtn:nth-child(4),#rows .line.head .sortBtn:nth-child(5){display:none}#bin .record .flex{grid-column:1/-1}}</style>
+#rows .line.head{position:sticky;top:0;z-index:1;background:white;padding-block:5px}.line.head .sortBtn{padding:7px 0;border:0;background:none;font-size:14px;color:#536881;text-align:left;white-space:nowrap;font-weight:600}#rows .sortBtn.ordered,#rows .sortBtn:hover{color:#184fd1}.removeTask{color:#aa3f2d;font-size:14px;border:1px solid #f4d3cc;background:#fff8f6;padding:8px 12px;margin-left:auto}#notice button{padding:3px 10px;color:#1952bb}@media(max-width:700px){#rows .line.head .sortBtn:nth-child(2),#rows .line.head .sortBtn:nth-child(4),#rows .line.head .sortBtn:nth-child(5){display:none}#bin .record .flex{grid-column:1/-1}}#quick[hidden],#rail button[hidden]{display:none!important}
+#quick{padding-bottom:20px;margin-bottom:18px;border-bottom:1px solid #dae4f2}
+#quick #clearKey{margin-top:9px;color:#57677b;background:transparent}
+#rail #syncNow{font-size:13px;color:#136d62}
+#syncWarn:not(:empty){padding:12px;background:#fff2da;color:#854700;border-radius:10px}
+</style>
 <style>
 #entrance{position:fixed;inset:0;z-index:50;overflow:auto;background:radial-gradient(ellipse at 8% 14%,#d6e6ff,transparent 48%),#f4f8ff;padding:6vh 4vw;color:#162e52}
 #entrance article{margin:3vh auto;max-width:950px;display:grid;grid-template-columns:43% 57%;background:white;border-radius:30px;overflow:hidden;box-shadow:0 24px 90px #23478813}
@@ -52,7 +57,7 @@ small,.sub,footer,.key,.entry small,.track .entry small,.top small,.eyebrow,.rec
 @media(max-width:720px){#entrance{padding:15px}#entrance article{display:block}#entrance section,#entrance form{padding:24px}#entrance h1{font-size:36px}#entrance svg{display:none}}
 </style>
 <div id="entrance"><article><section><div><b>BTS　/　DESK</b><h1>Action<br>Tracker.</h1></div><div id="art"></div><b>今日简报　·　任务跟进　·　周计划</b></section>
-<form id="connect" autocomplete="off"><h2>连接私人工作台</h2><p>使用 GitHub 私有仓库同步任务。访问令牌只在当前页面内存中使用，刷新或退出后需重新连接。</p>
+<form id="connect" autocomplete="off"><h2>连接私人工作台</h2><p>任务保存在 GitHub 私有仓库。首次连接后，可在侧栏启用通行密钥，仅在此浏览器保存加密授权。</p><div id=quick hidden><button id=unlock class=primary type=button>通行密钥解锁　→</button><button id=clearKey type=button>清除此浏览器的授权</button></div>
 <label>私有仓库名称<input id="repoName" required placeholder="填写仓库名称，不含用户名" pattern="[A-Za-z0-9_.\-]+" autocapitalize="off" spellcheck="false"></label>
 <label>GitHub 细粒度访问令牌<input id="accessKey" type=password autocomplete="off" required placeholder="github_pat_…" spellcheck="false"></label>
 <button class="primary" type=submit id="join">连接工作台　→</button><p id="msg" role="status"></p>
@@ -64,14 +69,16 @@ small,.sub,footer,.key,.entry small,.track .entry small,.top small,.eyebrow,.rec
 <div class="brand"><i></i><strong>BTS</strong><small>工作台</small><button class="dismiss" aria-label="关闭导航" onclick="railOpen(false)">✕</button></div>
 <button class="primary" onclick="railOpen(false);detail(0)"><svg viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></svg>新增事项</button>
 <div class="caption">工作区</div><div id="tabs"></div>
-<div class="bottom"><button onclick="railOpen(false);backup()"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>导出备份</button><button onclick="location.reload()">退出工作台</button></div></nav>
+<div class="bottom"><button id=syncNow aria-live=polite title="立即同步">立即同步</button><button id=enroll>启用通行密钥</button><button id=forget hidden>清除本机授权</button><button onclick="railOpen(false);backup()"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>导出备份</button><button id=exitDesk>退出工作台</button></div></nav>
 <main><div id=notice></div><div id=home></div>
 <div id=overview hidden><div class="top"><h1>全局概览</h1></div><div id=stats class=stats></div><section class=panel><div class=tools>
 <input id=q type=search placeholder="搜索任务、编号、进展" oninput="filterRows()"><input id=person type=search placeholder="输入人名" oninput="filterRows()"><label class=flex>节点月份<input id=mon type=month onchange="filterRows()"></label><select id=sort aria-label="排序方式" onchange="order(this.selectedIndex)"><option>按状态</option><option selected>按优先级</option><option>按事项</option><option>按跟进人</option><option>按执行人</option><option>按最近节点</option><option>最近录入</option></select><button onclick="resetAll()">重置</button><small id=cnt class=end></small></div><div class=scroll id=rows></div></section><footer>点击列头排序，再点一次反向。空白和未定日期始终在末尾。点击任一任务更新进展，重复点击状态可取消筛选。</footer></div>
 <div id=weekly hidden><div class=bar><h1>周计划</h1><span id=titleDate></span><button onclick="jump(cursor-7)">‹ 上周</button><button onclick="jump(0)">今天</button><button onclick="jump(cursor+7)">下周 ›</button><input type=date id=cal onchange="if(this.value)jump(offset(this.value))"></div><section class=panel><div class=scroll id=chart></div><div id=onDay></div><div class=key>● 检查　◆ 阶段节点　▲ 交付或汇报　◇ 预计　·　浅色带连接已知节点，不表示工期</div></section></div>
 <section id="waiting" hidden></section><section id="archive" hidden></section><section id=bin hidden></section><footer id=storeMsg></footer></main><dialog id=dlg></dialog></div>
 <script>
-const D=[],$=s=>document.getElementById(s),findTask=n=>D.find(t=>t[0]===n),base=Date.parse(new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai'}).format(new Date())),day=86400000,date=n=>new Date(base+n*day),offset=s=>(Date.parse(s)-base)/day,fmt=n=>(date(n).getUTCMonth()+1)+'/'+date(n).getUTCDate(),dow=n=>(date(n).getUTCDay()+6)%7,week='一二三四五六日'
+let base
+const D=[],$=s=>document.getElementById(s),findTask=n=>D.find(t=>t[0]===n),todayBase=()=>Date.parse(new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai'}).format(new Date())),day=86400000,date=n=>new Date(base+n*day),offset=s=>(Date.parse(s)-base)/day,fmt=n=>(date(n).getUTCMonth()+1)+'/'+date(n).getUTCDate(),dow=n=>(date(n).getUTCDay()+6)%7,week='一二三四五六日'
+base=todayBase()
 const name=n=>esc(findTask(n)?.[2]),ask={},roles=n=>esc([...new Set(findTask(n).slice(5,7).filter(Boolean))].join(' · '))||'责任栏未填'
 const icons={cp:'●',gate:'◆',due:'▲',eta:'◇'},groups=[],fold=new Set()
 const book='',report=''
@@ -263,7 +270,7 @@ const field=(id,s,v='',type='text')=>'<label>'+s+'<input id="'+id+'" type="'+typ
 function detail(n){if(n&&!visible(findTask(n)))return page(5)
 editing=n;$('dlg').dataset.dirty="no";let t=findTask(n)||[0,0,'','Medium','Not Started','','',''],h=t[9]||[],rel=[]
 rel=rel.filter(i=>visible(findTask(i)));session++;inFlight=0;pics=(meta(t).pics||[]).map(id=>({id}));let custom=linked(n)
-$('dlg').innerHTML='<div class=flex><h2>'+(n?'更新事项 #'+n:'新增事项')+'</h2><button class=end onclick="dlg.close()">关闭 ×</button></div><form onsubmit="saveTask(event)">'+field('titleInput','事项名称 *',t[2])+(meta(t).checkDateToVerify===t[7]&&t[7]?'<p class=note>检查点年份待核，暂不计入日程。</p>':'')+(latest(t)?'<p class=wrap>上次 · '+esc(latest(t).note)+'</p>':ask[n]?'<p class=note>建议 · '+esc(ask[n])+'</p>':'')+'<label>补充进展、困难或需要的支持<textarea id=note rows=3 placeholder="例如：已收到初稿，明天由我确认。"></textarea></label><div class=formgrid>'+select('st','状态',states,t[4])+select('pr','优先级',priority,t[3])+field('follower','跟进人',t[5])+field('owner','执行人',t[6])+field('cp','下一检查点',valid(t[7])?t[7]:'','date')+field('due','交期',t[8]??(''),'date')+'</div>'+(!valid(t[7])?field('trigger','或事件触发条件',t[7]):'')+additions(t)+field('source','本次来源（可填邮件主题及日期）','手动录入')+'<div class="savebar flex"><button type=submit class=primary>保存并同步</button><small id=error></small>'+(n?'<button type="button" class="removeTask" onclick="trash('+n+')">移至回收站</button>':'')+'</div></form>'+(meta(t).related||[]).filter(a=>visible(findTask(a.id))).map(a=>'<button type=button class=chip onclick="follow('+Number(a.id)+')">'+esc(a.kind)+' · #'+Number(a.id)+' '+name(a.id)+' ↗</button>').join('')+(custom.length?'<h3>手动关联</h3>'+custom.map(i=>'<button class=chip onclick="follow('+i+')">#'+i+' '+name(i)+' ↗</button>').join(''):'')+(meta(t).reason?'<p>原因 · '+esc(meta(t).reason)+'</p>':'')+'<h3>来源及历史</h3>'+h.slice().reverse().map(a=>'<p class=wrap><small>'+esc((a.imported?'导入于 ':'')+new Date(a.at).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'}))+' · '+esc(a.src)+'</small><br>'+esc(a.note)+'</p>').join('')+(t[1]?book+' · Tracker 第 '+t[1]+' 行，逐项更新时间未知。':'')
+$('dlg').innerHTML='<div class=flex><h2>'+(n?'更新事项 #'+n:'新增事项')+'</h2><button class=end onclick="dlg.close()">关闭 ×</button></div><div id=syncWarn role=status></div><form onsubmit="saveTask(event)">'+field('titleInput','事项名称 *',t[2])+(meta(t).checkDateToVerify===t[7]&&t[7]?'<p class=note>检查点年份待核，暂不计入日程。</p>':'')+(latest(t)?'<p class=wrap>上次 · '+esc(latest(t).note)+'</p>':ask[n]?'<p class=note>建议 · '+esc(ask[n])+'</p>':'')+'<label>补充进展、困难或需要的支持<textarea id=note rows=3 placeholder="例如：已收到初稿，明天由我确认。"></textarea></label><div class=formgrid>'+select('st','状态',states,t[4])+select('pr','优先级',priority,t[3])+field('follower','跟进人',t[5])+field('owner','执行人',t[6])+field('cp','下一检查点',valid(t[7])?t[7]:'','date')+field('due','交期',t[8]??(''),'date')+'</div>'+(!valid(t[7])?field('trigger','或事件触发条件',t[7]):'')+additions(t)+field('source','本次来源（可填邮件主题及日期）','手动录入')+'<div class="savebar flex"><button type=submit class=primary>保存并同步</button><small id=error></small>'+(n?'<button type="button" class="removeTask" onclick="trash('+n+')">移至回收站</button>':'')+'</div></form>'+(meta(t).related||[]).filter(a=>visible(findTask(a.id))).map(a=>'<button type=button class=chip onclick="follow('+Number(a.id)+')">'+esc(a.kind)+' · #'+Number(a.id)+' '+name(a.id)+' ↗</button>').join('')+(custom.length?'<h3>手动关联</h3>'+custom.map(i=>'<button class=chip onclick="follow('+i+')">#'+i+' '+name(i)+' ↗</button>').join(''):'')+(meta(t).reason?'<p>原因 · '+esc(meta(t).reason)+'</p>':'')+'<h3>来源及历史</h3>'+h.slice().reverse().map(a=>'<p class=wrap><small>'+esc((a.imported?'导入于 ':'')+new Date(a.at).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'}))+' · '+esc(a.src)+'</small><br>'+esc(a.note)+'</p>').join('')+(t[1]?book+' · Tracker 第 '+t[1]+' 行，逐项更新时间未知。':'')
 $('st').onchange=statusFields;$('dlg').onpaste=pasteImages;statusFields();showRefs();paintPics()
 if(!$('dlg').open)$('dlg').showModal();$('dlg').scrollTop=0;$(n?'note':'titleInput').focus()
 }
@@ -309,8 +316,119 @@ const gate=(()=>{
  if(!Array.isArray(t)||!Number.isSafeInteger(t[0])||t[0]<=0||typeof t[2]!=='string'||!Object.hasOwn(states,t[4])||!Object.hasOwn(priority,t[3])||typeof t[7]!=='string'||(t[8]&&!valid(t[8]))||![t[5],t[6]].every(v=>typeof v==='string')||!Array.isArray(t[9])||!t[11]||!Array.isArray(t[11].links)||!t[11].links.every(Number.isSafeInteger)||t[1]!==0)throw Error('invalid')
  }
  }
- async function open(ev){
- ev.preventDefault();let repo=$('repoName').value.trim(),k=$('accessKey').value.trim()
+ const slot='bts-desk.passkey.v1'
+ const random=n=>crypto.getRandomValues(new Uint8Array(n))
+ const bytes=a=>new Uint8Array(a)
+ const list=a=>Array.from(bytes(a))
+ function vault(){try{return JSON.parse(localStorage.getItem(slot))}catch{return null}}
+ function controls(){
+   const saved=!!vault()
+   $('quick').hidden=!saved
+   $('enroll').hidden=saved
+   $('forget').hidden=!saved
+   $('exitDesk').textContent=saved?'锁定工作台':'退出工作台'
+ }
+ async function keyFor(record){
+   const result=await navigator.credentials.get({publicKey:{
+     challenge:random(32),userVerification:'required',
+     allowCredentials:[{type:'public-key',id:bytes(record.id)}],
+     extensions:{prf:{eval:{first:bytes(record.salt)}}}
+   }})
+   const raw=result.getClientExtensionResults().prf?.results?.first
+   if(!raw)throw Error('unsupported')
+   return crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt','decrypt'])
+ }
+ $('enroll').onclick=async()=>{
+   if(!ready||!window.PublicKeyCredential||!navigator.credentials)return alert('当前浏览器不支持通行密钥，请使用令牌连接。')
+   if(!confirm('仅在私人设备上启用。此浏览器会保存用通行密钥加密的 GitHub 令牌。请按系统提示创建并验证通行密钥。'))return
+   $('enroll').disabled=true
+   try{
+     const reg=await navigator.credentials.create({publicKey:{
+       challenge:random(32),rp:{name:'BTS Desk'},
+       user:{id:random(32),name:'BTS Desk',displayName:'BTS 工作台'},
+       pubKeyCredParams:[-7,-257].map(alg=>({type:'public-key',alg})),
+       authenticatorSelection:{userVerification:'required',residentKey:'required'},
+       extensions:{prf:{}}
+     }})
+     if(!reg.getClientExtensionResults().prf?.enabled)throw Error('unsupported')
+     const record={id:list(reg.rawId),salt:list(random(32)),iv:list(random(12))}
+     const key=await keyFor(record)
+     const plain=new TextEncoder().encode(JSON.stringify([api.split('/').pop(),credential]))
+     record.box=list(await crypto.subtle.encrypt({name:'AES-GCM',iv:bytes(record.iv)},key,plain))
+     localStorage.setItem(slot,JSON.stringify(record))
+     controls()
+     alert('已启用。下次在此浏览器点击「通行密钥解锁」。令牌到期后需重新连接。')
+   }catch(e){alert(e.name==='NotAllowedError'?'验证已取消或未获允许。':'未能启用。请确认浏览器和通行密钥提供方支持 PRF，且允许本地存储。仍可用令牌连接。')}
+   finally{$('enroll').disabled=false}
+ }
+ $('unlock').onclick=async ev=>{
+   if($('join').disabled)return
+   $('unlock').disabled=$('join').disabled=true
+   try{
+     const r=vault(),key=await keyFor(r)
+     const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes(r.iv)},key,bytes(r.box))
+     const [repo,k]=JSON.parse(new TextDecoder().decode(plain))
+     await open(ev,[repo,k])
+   }catch{$('msg').textContent='未能解锁，可重试或用令牌连接。'}
+   finally{$('unlock').disabled=$('join').disabled=false}
+ }
+ function forget(){
+   if(!confirm('清除本浏览器保存的加密授权并退出？不会撤销 GitHub 令牌或删除系统通行密钥。'))return
+   try{localStorage.removeItem(slot);location.reload()}catch{alert('未能清除，请检查浏览器权限。')}
+ }
+ $('forget').onclick=$('clearKey').onclick=forget
+ $('exitDesk').onclick=()=>{if(!busySave)location.reload()}
+ controls()
+ function decode(f){
+   if(f.encoding!=='base64')throw Error('size')
+   const data=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(f.content),c=>c.charCodeAt(0))))
+   validate(data)
+   return data
+ }
+ function install(data,sha){
+   rev=sha;D.splice(0,D.length,...data.items);purged=data.purged
+ }
+ let checking=false
+ const stamp=()=>{$('syncNow').textContent='已同步 · '+new Date().toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit',hour12:false})}
+ async function sync(){
+   if(!ready||busySave||checking||document.hidden)return
+   const today=todayBase()
+   if(today!==base&&!$('dlg').open){base=today;cursor=0;page(view)}
+   checking=true
+   const before=rev
+   try{
+     const f=await call(api+'/contents/data/board.json?ref=main')
+     if(busySave||before!==rev)return
+     if(f.sha!==rev){
+       if($('dlg').open){
+         $('syncNow').textContent='有更新 · 关闭编辑后同步'
+         $('syncWarn').textContent='云端有更新。请先复制未保存内容，关闭窗口同步后再编辑。'
+         return
+       }
+       if(document.activeElement?.matches?.('input,textarea,select')){
+         $('syncNow').textContent='有更新 · 输入后同步'
+         return
+       }
+       install(decode(f),f.sha);page(view)
+       $('notice').textContent='已载入其他设备的更新'
+     }
+     stamp()
+   }catch(e){$('syncNow').textContent=e.message==='401'?'授权过期 · 请重新连接':'同步失败 · 点击重试'}
+   finally{checking=false}
+ }
+ $('syncNow').onclick=sync
+ window.addEventListener('focus',sync)
+ document.addEventListener?.('visibilitychange',sync)
+ $('dlg').addEventListener?.('close',sync)
+ window.setInterval?.(sync,60000)
+ window.addEventListener('beforeunload',e=>{
+   if(busySave||($('dlg').open&&$('dlg').dataset.dirty==='yes')){e.preventDefault();e.returnValue=''}
+ })
+
+ async function open(ev,pair){
+ ev.preventDefault()
+ if(!pair&&($('unlock').disabled||$('join').disabled))return
+ let [repo,k]=pair||[$('repoName').value.trim(),$('accessKey').value.trim()]
  if(!/^[a-z0-9][a-z0-9._-]*$/i.test(repo)||!k.startsWith('github_pat_')){$('msg').textContent='请核对仓库名称和细粒度令牌。';return}
  credential=k;$('accessKey').value='';$('join').disabled=true;$('msg').textContent='正在核对仓库权限…'
  try{
@@ -318,10 +436,8 @@ const gate=(()=>{
  let r=await call(api)
  if(!r.private||r.owner.login!=='humanmaycry321')throw Error('private')
  let f=await call(api+'/contents/data/board.json?ref=main')
- if(f.encoding!=='base64')throw Error('size')
- let data=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(f.content),c=>c.charCodeAt(0))))
- validate(data);rev=f.sha;D.splice(0,D.length,...data.items);purged=data.purged
- $('storeMsg').textContent='GitHub 私有仓库 · 重新连接可读取其他设备的改动 · 截图仅保存在当前浏览器 · 请勿录入未获授权的公司资料'
+ base=todayBase();install(decode(f),f.sha);stamp()
+ $('storeMsg').textContent='GitHub 私有仓库 · 前台每分钟同步，编辑期间暂缓载入 · 截图仅保存在当前浏览器 · 请勿录入未获授权的公司资料'
  page(0);ready=true;$('workspace').hidden=false;$('entrance').hidden=true
  }catch(e){credential='';$('msg').textContent=({'401':'令牌无效或已过期。','403':'请检查令牌权限和 GitHub 的访问限制。','404':'未找到私有仓库或任务文件，请核对仓库名和授权范围。',private:'只允许连接自己的私有仓库。',invalid:'任务文件格式异常，未写入。',size:'文件超出当前接口读取范围。'})[e.message]||'连接失败，请确认网络能访问 api.github.com。'}
  finally{$('join').disabled=false}
@@ -334,8 +450,8 @@ const gate=(()=>{
  if(bytes.length>980000)throw Error('size')
  const meta=await call(api);if(!meta.private)throw Error('private')
  const result=await call(api+'/contents/data/board.json',{method:'PUT',body:JSON.stringify({message:'Update task board',branch:'main',sha:rev,content:btoa(Array.from(bytes,b=>String.fromCharCode(b)).join(''))})})
- rev=result.content.sha;return true
- }catch(e){alert(['409','422'].includes(e.message)?'其他设备可能已更新。请复制输入，重新连接后核对。':e.message==='size'?'数据接近 1 MB，请备份并拆分存储。':'未确认写入，请检查私有仓库的 Contents 写权限和网络。');return false}finally{busySave=false}
+ rev=result.content.sha;stamp();return true
+ }catch(e){alert(['409','422'].includes(e.message)?'其他设备可能已更新。请复制未保存内容，关闭编辑窗口后点击侧栏同步，再核对修改。':e.message==='size'?'数据接近 1 MB，请备份并拆分存储。':'未确认写入，请检查私有仓库的 Contents 写权限和网络。');return false}finally{busySave=false}
  }
  $('connect').onsubmit=open
  return save
