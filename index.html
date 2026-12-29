@@ -44,6 +44,15 @@ small,.sub,footer,.key,.entry small,.track .entry small,.top small,.eyebrow,.rec
 #quick #clearKey{margin-top:9px;color:#57677b;background:transparent}
 #rail #syncNow{font-size:13px;color:#136d62}
 #syncWarn:not(:empty){padding:12px;background:#fff2da;color:#854700;border-radius:10px}
+#digest{background:white;border-radius:22px;padding:22px;margin-bottom:22px}
+#digest header{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#digest header strong{font-size:21px;margin-right:auto}
+#digest article{padding:16px 0;border-top:1px solid #e5ecf8;text-align:left}
+#digest b{color:#2455c7;font-size:14px;margin-right:14px}
+#digest h3{display:inline;font-size:18px}
+#digest p{font-size:16px;line-height:1.65;margin:7px 0}
+#digest small{display:block;color:#526682;font-size:14px;margin:9px 0}
+#digest summary{color:#2455c7;cursor:pointer;padding:10px 0}
 </style>
 <style>
 #entrance{position:fixed;inset:0;z-index:50;overflow:auto;background:radial-gradient(ellipse at 8% 14%,#d6e6ff,transparent 48%),#f4f8ff;padding:6vh 4vw;color:#162e52}
@@ -178,19 +187,28 @@ const orb='<svg aria-hidden="true" class="orb" viewBox="-200 -200 400 400"><defs
 function glance(i){resetAll();page(1);if(i>=0)choose(i)}
 let focusDay=null
 function pickDay(n){focusDay=n;brief()}
+let issues=[],issueDate='',issue=null,issueError='',issueRev=''
+function digest(){
+ const root=$('digest')
+ if(!root)return
+ const row=([tag,title,body,source,ids=[]])=>'<article><b>'+esc(tag)+'</b><h3>'+esc(title)+'</h3><p>'+esc(body)+'</p><small>'+esc(source)+'</small>'+ids.filter(i=>Number.isSafeInteger(i)&&visible(findTask(i))).map(i=>'<button class=chip onclick="detail('+i+')">#'+i+' '+name(i)+' ↗</button>').join(' ')+'</article>'
+ const rows=issue?.rows||[]
+ root.innerHTML='<header><strong>工作日报</strong>'+(issues.length?'<select aria-label="历史日报" id=issuePick>'+issues.map(i=>'<option '+(i.date===issueDate?'selected':'')+'>'+i.date+'</option>').join('')+'</select>':'')+'</header>'+(issueError?'<p>'+esc(issueError)+'</p>':issue?'<small>'+(issue.date===iso(0)?'':'历史日报 · ')+esc(issue.coverage)+'</small>'+rows.slice(0,3).map(row).join('')+(rows.length>3?'<details><summary>查看其余 '+(rows.length-3)+' 项及关联任务</summary>'+rows.slice(3).map(row).join('')+'</details>':''):'正在读取日报…')
+ if($('issuePick'))$('issuePick').onchange=e=>gate.readIssue(e.target.value)
+}
 function brief(){
 const today=V.filter(e=>e[1]==0),days=Array.from({length:7},(_,i)=>V.filter(e=>e[1]===i)),counts=days.map(a=>a.length),peak=Math.max(...counts),busy=counts.indexOf(peak),all=D.filter(live),recent=D.filter(t=>live(t)&&latest(t)&&!latest(t).imported).sort((a,b)=>latest(b).at.localeCompare(latest(a).at)).slice(0,4)
 if(focusDay===null)focusDay=busy;let lead=days.flat().find(e=>e[2]=='due'&&e[1]<=1)||today[0]||days.flat()[0],n=lead?.[0],hot=n?latest(findTask(n))?.note||ask[n]||'核实当前进展、下一步和需要协调的资源。':'可以新增事项，安排下一次检查。'
 let palette=['#275cf5','#72b9fc','#f48c59','#bac9df'],pos=0,parts=[],legend=Object.keys(states).slice(0,4).map((s,i)=>{if(i==1||i==2)return "";let num=all.filter(t=>t[4]==s).length,start=pos;pos+=num*360/(all.length||1);if(num)parts.push(palette[i]+' '+start+'deg '+pos+'deg');return '<button onclick="glance('+i+')"><span class="sq" style="background:'+palette[i]+'"></span>'+states[s]+'<b>'+num+'</b></button>'}).join('')
 const card=(id,tag,sub)=>'<button class="entry" onclick="detail('+id+')"><em>'+esc(tag)+'</em><b>'+name(id)+'</b><small class="clamp">'+sub+'</small></button>',none=s=>'<div class="empty">'+s+'</div>',bars=days.map((l,i)=>'<button class="'+(focusDay==i?'picked':'')+'" title="'+fmt(i)+' · '+l.length+' 个节点" onclick="pickDay('+i+')"><b>'+l.length+'</b><div class="pillar"><span style="height:'+(l.length?l.length*100/peak:3)+'%;'+(l.length?'':'background:#d8e2f2')+'"></span></div>'+(i?'周'+week[dow(i)]:'今天')+'</button>').join('')
-let s='<div class="top"><h1>今日简报</h1><small>'+iso(0).replaceAll('-',' / ')+'　星期'+week[dow(0)]+'　·　云端任务</small></div><div class="dash">'
+let s='<div class="top"><h1>今日简报</h1><small>'+iso(0).replaceAll('-',' / ')+'　星期'+week[dow(0)]+'　·　云端任务</small></div><section id=digest></section><div class="dash">'
 s+='<section class="tile lead">'+orb+'<div class="eyebrow">建议优先处理　 /　'+(lead?fmt(lead[1])+' '+lead[3]:n?'受阻':'待安排')+'</div><div><h2 class="clamp">'+(n?name(n):'本周暂无节点')+'</h2><p class="clamp">'+esc(hot)+'</p></div><button class="primary" onclick="detail('+(n||0)+')">'+(n?'查看与更新':'新增事项')+'　↗</button></section>'
 s+='<section class="tile"><div class="summary"><h2>当前推进</h2><button class="action" onclick="glance(-1)">全部事项 ↗</button></div><div class="chartrow"><button class="donut" style="background:conic-gradient('+(parts.join(',')||'#dae4f2,#dae4f2')+')" onclick="glance(-1)"><span><b>'+all.length+'</b><small>推进中</small></span></button><div class="legend">'+legend+'</div></div></section>'
 s+='<section class="tile"><div class="summary"><h2>今天跟谁确认</h2><small class="end">'+today.length+' 个节点</small></div>'+(today.map(e=>'<button class="entry" onclick="detail('+e[0]+')"><span class="tag '+e[2]+'">'+roles(e[0])+'</span><b>'+name(e[0])+' ↗</b><small class="clamp">'+esc(latest(findTask(e[0]))?.note||ask[e[0]]||'核实最新进展')+'</small></button>').join('')||none('今天没有已排节点。'))+'</section>'
 s+='<section class="tile"><div class="summary"><h2>七天节点分布</h2><small class="end">'+fmt(0)+' – '+fmt(6)+'</small></div><div class="plot">'+bars+'</div><small>'+(peak?fmt(busy)+' 最集中，共 '+peak+' 个节点。':'暂无已排节点。')+' 点日期看安排。</small><div class="metrics"><button onclick="pickDay(0)">今日节点<b>'+today.length+'</b></button></div></section>'
 s+='<section class="tile"><div class="summary"><h2>'+fmt(focusDay)+'　'+(focusDay===0?'今天':focusDay===1?'明天':'周'+week[dow(focusDay)])+'</h2><button class="action" onclick="cursor=focusDay;page(2)">周计划 ↗</button></div><div class="track">'+(days[focusDay].map(e=>card(e[0],e[3],roles(e[0]))).join('')||none('这一天没有已排节点。'))+'</div></section>'
-s+='<section class="tile wide"><h2>最近更新</h2>'+(recent.map(t=>card(t[0],new Date(latest(t).at).toLocaleDateString('zh-CN'),esc(latest(t).note))).join('')||none('还没有手动更新。尚未接入邮件。'))+'</section></div>'
-$('home').innerHTML=s
+s+='<section class="tile wide"><h2>最近更新</h2>'+(recent.map(t=>card(t[0],new Date(latest(t).at).toLocaleDateString('zh-CN'),esc(latest(t).note))).join('')||none('还没有手动更新。'))+'</section></div>'
+$('home').innerHTML=s;digest()
 }
 const dates=t=>E.filter(e=>e[0]==t[0]&&(!$('mon').value||iso(e[1]).startsWith($('mon').value))),near=t=>dates(t).find(e=>e[1]>=0)||dates(t).at(-1)
 const cols=['状态','优先级','事项','跟进人','执行人','最近节点','最近录入'],coll=new Intl.Collator('zh-CN',{numeric:true,sensitivity:'base'})
@@ -390,11 +408,36 @@ const gate=(()=>{
  }
  let checking=false
  const stamp=()=>{$('syncNow').textContent='已同步 · '+new Date().toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit',hour12:false})}
+ let serial=0
+ save.readIssue=async date=>{
+   const id=++serial
+   issueDate=date;issue=null;issueError='';digest()
+   try{
+     const f=await call(api+'/contents/data/briefs/'+date+'.json?ref=main')
+     if(id!==serial)return
+     const d=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(f.content),c=>c.charCodeAt(0))))
+     if(d.date!==date||!Array.isArray(d.rows))throw Error()
+     issue=d;issueRev=f.sha;digest()
+   }catch{if(id===serial){issue=null;issueError='日报读取失败，稍后自动重试。';digest()}}
+ }
+ async function listIssues(){
+   try{
+     const files=await call(api+'/contents/data/briefs?ref=main')
+     const next=files.filter(f=>/^\d{4}-\d{2}-\d{2}\.json$/.test(f.name)).map(f=>({date:f.name.slice(0,10),sha:f.sha})).sort((a,b)=>b.date.localeCompare(a.date))
+     if(!next.length)throw Error()
+     const pick=issueDate===issues[0]?.date?next[0]:next.find(i=>i.date===issueDate)||next[0]
+     const changed=issues.length!==next.length
+     issues=next
+     if(!issue||issueRev!==pick.sha||issueDate!==pick.date)await save.readIssue(pick.date)
+     else if(changed)digest()
+   }catch{if(!issue){issueError='暂无可读取的日报，任务面板仍可使用。';digest()}}
+ }
  async function sync(){
    if(!ready||busySave||checking||document.hidden)return
    const today=todayBase()
    if(today!==base&&!$('dlg').open){base=today;cursor=0;page(view)}
    checking=true
+   void listIssues()
    const before=rev
    try{
      const f=await call(api+'/contents/data/board.json?ref=main')
@@ -438,7 +481,7 @@ const gate=(()=>{
  let f=await call(api+'/contents/data/board.json?ref=main')
  base=todayBase();install(decode(f),f.sha);stamp()
  $('storeMsg').textContent='GitHub 私有仓库 · 前台每分钟同步，编辑期间暂缓载入 · 截图仅保存在当前浏览器 · 请勿录入未获授权的公司资料'
- page(0);ready=true;$('workspace').hidden=false;$('entrance').hidden=true
+ page(0);ready=true;void listIssues();$('workspace').hidden=false;$('entrance').hidden=true
  }catch(e){credential='';$('msg').textContent=({'401':'令牌无效或已过期。','403':'请检查令牌权限和 GitHub 的访问限制。','404':'未找到私有仓库或任务文件，请核对仓库名和授权范围。',private:'只允许连接自己的私有仓库。',invalid:'任务文件格式异常，未写入。',size:'文件超出当前接口读取范围。'})[e.message]||'连接失败，请确认网络能访问 api.github.com。'}
  finally{$('join').disabled=false}
  }
